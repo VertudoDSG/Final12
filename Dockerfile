@@ -1,37 +1,13 @@
-# Используем официальный образ Golang для сборки
-FROM golang:1.22-alpine AS builder
+FROM golang:1.22
 
-# Устанавливаем рабочую директорию внутри контейнера
 WORKDIR /app
 
-# Копируем файлы зависимостей
-COPY go.mod ./
-# Если есть go.sum, раскомментируйте следующую строку
-# COPY go.sum ./
+COPY go.mod go.sum tracker.db ./
 
-# Загружаем зависимости
 RUN go mod download
 
-# Копируем исходный код
-COPY . .
+COPY *.go ./
 
-# Собираем приложение
-# CGO_ENABLED=0 для статической линковки (важно для scratch/alpine)
-# GOOS=linux указываем целевую ОС
-RUN CGO_ENABLED=0 GOOS=linux go build -o main .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /my_app
 
-# Используем минимальный образ для финального запуска
-FROM alpine:latest
-
-# Устанавливаем рабочую директорию
-WORKDIR /root/
-
-# Копируем скомпилированный бинарник из builder
-COPY --from=builder /app/main .
-COPY --from=builder /app/tracker.db . 
-
-# Открываем порт (если приложение слушает порт, например 8080)
-# EXPOSE 8080
-
-# Запускаем приложение
-CMD ["./main"]
+CMD ["/my_app"]
